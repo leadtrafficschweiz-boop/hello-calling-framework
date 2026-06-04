@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Hello Again Cold Calling Flow Framework</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#1B232B;--sf:#232C35;--s2:#2A343E;--s3:#303D48;
+  --bd:#334050;--bdm:#3D4E5C;
+  --tx:#FFFFFF;--bo:#b0bec5;--mu:#546878;
+  --pu:#00a7e1;--pd:#2e7cc0;--pt:#0A1E2C;--pm:#66caed;
+  --gr:#8BC753;--gt:#0D1E09;
+  --am:#00c695;--at:#001F18;
+}
+html,body{background:var(--bg);color:var(--tx);font-family:'Inter',system-ui,sans-serif;height:100%;overflow:hidden}
+/* ─ SHELL ─────────────────────────────── */
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:520px;margin:0 auto}
+/* ─ TOPBAR ────────────────────────────── */
+.topbar{flex-shrink:0;border-top:3px solid var(--pu);padding:10px 16px 0;display:flex;align-items:center;gap:10px}
+.tlogo{font-family:'Barlow',sans-serif;font-weight:900;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--pu);flex:1}
+.ttitle{font-family:'Inter',sans-serif;font-weight:500;font-size:11px;color:var(--mu)}
+/* ─ SCENARIO BADGE ────────────────────── */
+.sc-badge{flex-shrink:0;margin:8px 16px 0;display:none;align-items:center;gap:8px}
+.sc-badge.on{display:flex}
+.sc-chip{font-family:'Barlow',sans-serif;font-weight:800;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;padding:4px 10px;border-radius:20px;border:1px solid}
+.sc-chip.cold{color:#00a7e1;border-color:#2e7cc0;background:#0A1E2C}
+.sc-chip.reakt{color:#8BC753;border-color:#4a7a1e;background:#0D1E09}
+.sc-switch{font-family:'Barlow',sans-serif;font-weight:700;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);background:transparent;border:none;cursor:pointer;padding:4px 0;transition:color .15s}
+.sc-switch:hover{color:var(--bo)}
+/* ─ PROGRESS ──────────────────────────── */
+.prog-area{flex-shrink:0;padding:10px 16px 0}
+.prog-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.prog-lbl{font-family:'Barlow',sans-serif;font-weight:700;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--mu)}
+.prog-name{font-family:'Barlow',sans-serif;font-weight:700;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--pm)}
+.prog-track{height:3px;background:var(--bd);border-radius:2px;position:relative}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--pd),var(--pu));border-radius:2px;transition:width .4s ease;position:relative}
+.prog-fill::after{content:'';position:absolute;right:-1px;top:-3px;width:9px;height:9px;background:var(--pu);border-radius:50%;box-shadow:0 0 8px var(--pu)}
+.pips{display:flex;gap:5px;margin-top:8px}
+.pip{height:3px;border-radius:2px;background:var(--bd);flex:1;transition:background .3s}
+.pip.done{background:var(--pd)}
+.pip.active{background:var(--pu)}
+/* ─ CARD AREA ─────────────────────────── */
+.card-area{flex:1;overflow:hidden;padding:12px 16px}
+.card{display:none;flex-direction:column;height:100%;gap:10px;animation:fadeUp .2s ease}
+.card.on{display:flex}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+/* ─ STEP BADGE ────────────────────────── */
+.sbadge{font-family:'Barlow',sans-serif;font-weight:700;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--pu);background:var(--pt);border:1px solid var(--pd);padding:4px 10px;border-radius:20px;display:inline-block;flex-shrink:0;align-self:flex-start}
+.sbadge.gr{color:#8BC753;background:#0D1E09;border-color:#4a7a1e}
+.sbadge.am{color:#00c695;background:#001F18;border-color:#008c68}
+/* ─ SAY ZONE ──────────────────────────── */
+.zsay{background:var(--sf);border:1px solid var(--bd);border-left:4px solid var(--pu);border-radius:10px;padding:14px 15px;flex-shrink:0}
+.zsay.gr{border-left-color:var(--gr)}
+.zsay.am{border-left-color:var(--am)}
+.zlbl{font-family:'Barlow',sans-serif;font-weight:700;font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--pu);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.zlbl::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pu);flex-shrink:0}
+.zlbl.gr{color:var(--gr)}.zlbl.gr::before{background:var(--gr)}
+.zlbl.am{color:var(--am)}.zlbl.am::before{background:var(--am)}
+.say{font-family:'Inter',sans-serif;font-size:14px;line-height:1.65;color:var(--tx);font-style:italic}
+/* ─ COACHING ──────────────────────────── */
+.zcoach{background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;flex-shrink:0}
+.ch-hdr{font-family:'Inter',sans-serif;font-weight:700;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--mu);padding-bottom:7px;border-bottom:1px solid var(--bd);margin-bottom:8px}
+.ci{display:flex;flex-direction:column;gap:2px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--bd)}
+.ci:last-child{padding-bottom:0;margin-bottom:0;border-bottom:none}
+.ci-lbl{font-family:'Inter',sans-serif;font-weight:700;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu)}
+.ci-lbl.sag{color:var(--pm)}
+.ci-txt{font-family:'Inter',sans-serif;font-size:12px;color:var(--bo);line-height:1.45}
+.ci-txt.r{color:var(--tx)}
+.ci-tip{font-family:'Inter',sans-serif;font-size:11px;color:var(--mu);line-height:1.45}
+/* ─ LEAD LABEL ────────────────────────── */
+.llbl{flex-shrink:0;display:flex;align-items:center;gap:8px;padding:2px 0}
+.llbl-txt{font-family:'Barlow',sans-serif;font-weight:800;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--bo)}
+.llbl-line{flex:1;height:1px;background:var(--bdm)}
+/* ─ CHOICE BUTTONS ────────────────────── */
+.choices{display:flex;flex-direction:column;gap:8px;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}
+.choices.ns{overflow:visible;flex-shrink:0}
+.ch{background:var(--sf);border:1px solid var(--bdm);border-radius:12px;padding:0 16px 0 0;cursor:pointer;text-align:left;width:100%;color:var(--tx);transition:background .15s,border-color .15s,transform .1s;flex-shrink:0;display:flex;align-items:stretch;min-height:72px}
+.ch:active{transform:scale(.985)}
+.ch-strip{width:5px;border-radius:2px 0 0 2px;flex-shrink:0;background:var(--bdm)}
+.ch.pu .ch-strip{background:var(--pu)}.ch.pu:hover{background:var(--s2);border-color:var(--pu)}
+.ch.gr .ch-strip{background:var(--gr)}.ch.gr:hover{background:var(--gt);border-color:var(--gr)}
+.ch.am .ch-strip{background:var(--am)}.ch.am:hover{background:var(--at);border-color:var(--am)}
+.ch.ne .ch-strip{background:var(--mu)}.ch.ne:hover{background:var(--s2);border-color:var(--bo)}
+.ch-in{flex:1;padding:13px 13px 13px 16px;display:flex;align-items:center;gap:12px}
+.ch-body{flex:1}
+.ch-tag{font-family:'Barlow',sans-serif;font-weight:900;font-size:9px;letter-spacing:2px;text-transform:uppercase;margin-bottom:3px;display:block}
+.ch.pu .ch-tag{color:var(--pm)}.ch.gr .ch-tag{color:var(--gr)}.ch.am .ch-tag{color:var(--am)}.ch.ne .ch-tag{color:var(--mu)}
+.ch-title{font-family:'Barlow',sans-serif;font-weight:900;font-size:16px;text-transform:uppercase;letter-spacing:-.3px;line-height:1.15;margin-bottom:2px}
+.ch-sub{font-family:'Inter',sans-serif;font-size:12px;color:var(--bo);line-height:1.4}
+.ch-arr{font-size:16px;color:var(--mu);flex-shrink:0;transition:color .15s,transform .15s}
+.ch:hover .ch-arr{color:var(--tx);transform:translateX(2px)}
+/* ─ BUTTONS ───────────────────────────── */
+.cta{background:var(--pu);border:none;color:var(--tx);font-family:'Barlow',sans-serif;font-weight:800;font-size:13px;letter-spacing:1px;text-transform:uppercase;padding:15px 20px;border-radius:10px;cursor:pointer;width:100%;flex-shrink:0;transition:background .15s,transform .1s}
+.cta:hover{background:#0090c5}.cta:active{transform:scale(.985)}
+.cta.gr{background:var(--gr)}.cta.gr:hover{background:#78ab47}
+.cta.gh{background:var(--s3);color:var(--bo)}.cta.gh:hover{background:var(--s2);color:var(--tx)}
+/* ─ SPACER / SCROLL ───────────────────── */
+.sp{flex:1;min-height:0}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;display:flex;flex-direction:column;gap:10px}
+/* ─ INFO BOX ──────────────────────────── */
+.ibox{background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:12px 14px;font-family:'Inter',sans-serif;font-size:12px;color:var(--bo);line-height:1.6;flex-shrink:0}
+/* ─ SECTION LABEL ─────────────────────── */
+.slbl{font-family:'Barlow',sans-serif;font-weight:700;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--mu);flex-shrink:0}
+.slbl.pu{color:var(--pu)}.slbl.am{color:var(--am)}
+/* ─ OBJ BADGE ────────────────────────── */
+.obj-badge{display:inline-flex;align-items:center;gap:8px;background:var(--at);border:1px solid var(--am);border-radius:6px;padding:6px 12px;font-family:'Barlow',sans-serif;font-weight:900;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--am);flex-shrink:0;align-self:flex-start}
+/* ─ NEXT STEP CARDS ───────────────────── */
+.ns-wrap{display:flex;flex-direction:column;gap:8px;flex:1;overflow-y:auto;min-height:0}
+.ns-card{background:var(--sf);border:1px solid var(--bdm);border-left:4px solid var(--am);border-radius:10px;padding:14px 16px;cursor:pointer;text-align:left;width:100%;color:var(--tx);transition:background .15s,border-color .15s}
+.ns-card:hover{background:var(--at);border-color:var(--am)}
+.ns-tag{font-family:'Barlow',sans-serif;font-weight:900;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--am);margin-bottom:4px;display:block}
+.ns-title{font-family:'Barlow',sans-serif;font-weight:900;font-size:14px;text-transform:uppercase;letter-spacing:-.2px;margin-bottom:4px}
+.ns-script{font-family:'Inter',sans-serif;font-size:12px;color:var(--bo);font-style:italic;line-height:1.5;margin-bottom:5px}
+.ns-crm{font-family:'Inter',sans-serif;font-size:11px;color:var(--mu);padding-top:6px;border-top:1px solid var(--bd)}
+.ns-crm b{color:var(--am);font-weight:600}
+/* ─ SUMMARY ───────────────────────────── */
+.sum-list{display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;flex:1}
+.sum-row{background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:12px}
+.sum-n{font-family:'Barlow',sans-serif;font-weight:900;font-size:11px;color:var(--pu);min-width:20px}
+.sum-lbl{font-family:'Barlow',sans-serif;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.3px;flex:1}
+.ptag-box{background:var(--pt);border:1px solid var(--pu);border-radius:10px;padding:14px 16px;flex-shrink:0}
+.ptag-lbl{font-family:'Barlow',sans-serif;font-weight:700;font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--pm);margin-bottom:4px}
+.ptag-val{font-family:'Barlow',sans-serif;font-weight:900;font-size:15px;color:var(--tx);letter-spacing:-.3px}
+/* ─ START SCREEN ──────────────────────── */
+.start-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:0 8px;gap:0}
+.start-kick{font-family:'Barlow',sans-serif;font-weight:700;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--pu);margin-bottom:10px}
+.start-title{font-family:'Barlow',sans-serif;font-weight:900;font-size:30px;text-transform:uppercase;letter-spacing:-1.5px;line-height:1;margin-bottom:10px}
+.start-title span{color:var(--pu)}
+.start-sub{font-family:'Inter',sans-serif;font-size:13px;color:var(--bo);line-height:1.6;max-width:320px;margin-bottom:28px}
+.sc-sel-lbl{font-family:'Barlow',sans-serif;font-weight:700;font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--mu);margin-bottom:12px;align-self:stretch;text-align:left}
+.sc-cards{display:flex;flex-direction:column;gap:10px;width:100%}
+.sc-card{background:var(--sf);border:2px solid var(--bdm);border-radius:12px;padding:16px 18px;cursor:pointer;text-align:left;width:100%;color:var(--tx);transition:all .18s;display:flex;align-items:center;gap:14px}
+.sc-card:hover{border-color:var(--pu);background:var(--s2)}
+.sc-card.gr-card:hover{border-color:var(--gr);background:var(--gt)}
+.sc-card.am-card{border-color:#008c68}.sc-card.am-card:hover{border-color:#00c695;background:#001F18}
+.sc-icon{font-size:22px;flex-shrink:0}
+.sc-body{flex:1}
+.sc-tag{font-family:'Barlow',sans-serif;font-weight:900;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--pu);margin-bottom:3px}
+.sc-card.gr-card .sc-tag{color:var(--gr)}
+.sc-card.am-card .sc-tag{color:var(--am)}
+.sc-title{font-family:'Barlow',sans-serif;font-weight:900;font-size:16px;text-transform:uppercase;letter-spacing:-.3px;margin-bottom:2px}
+.sc-sub{font-family:'Inter',sans-serif;font-size:12px;color:var(--bo)}
+/* ─ BOTTOM BAR ────────────────────────── */
+.btmbar{flex-shrink:0;padding:10px 16px 14px;border-top:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.btn-back{background:transparent;border:none;color:var(--mu);font-family:'Barlow',sans-serif;font-weight:700;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;padding:0;cursor:pointer;display:flex;align-items:center;gap:5px;transition:color .15s}
+.btn-back:hover{color:var(--bo)}
+.einw-btn{background:var(--at);border:1px solid var(--am);color:var(--am);font-family:'Barlow',sans-serif;font-weight:800;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;padding:9px 13px;border-radius:8px;cursor:pointer;transition:background .15s}
+.einw-btn:hover{background:#3D2A08}
+/* ─ DRAWER ────────────────────────────── */
+.dov{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(3px);z-index:100;opacity:0;pointer-events:none;transition:opacity .25s}
+.dov.on{opacity:1;pointer-events:all}
+.drw{position:fixed;bottom:0;left:50%;transform:translateX(-50%) translateY(105%);width:100%;max-width:520px;background:var(--sf);border-top:2px solid var(--am);border-radius:16px 16px 0 0;padding:0 16px 28px;z-index:101;transition:transform .3s cubic-bezier(.4,0,.2,1)}
+.drw.on{transform:translateX(-50%) translateY(0)}
+.drw-handle{width:36px;height:4px;background:var(--bdm);border-radius:2px;margin:12px auto 16px}
+.drw-title{font-family:'Barlow',sans-serif;font-weight:900;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--am);margin-bottom:14px}
+.drw-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dc{background:var(--s2);border:1px solid var(--bdm);border-radius:10px;padding:13px;cursor:pointer;text-align:left;width:100%;color:var(--tx);transition:background .15s,border-color .15s}
+.dc:hover{background:var(--s3);border-color:var(--am)}
+.dc-tag{font-family:'Barlow',sans-serif;font-weight:900;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--am);margin-bottom:3px;display:block}
+.dc-title{font-family:'Barlow',sans-serif;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:-.2px}
+.dc-sub{font-family:'Inter',sans-serif;font-size:11px;color:var(--bo);margin-top:2px}
+@media print{
+  .btmbar,.einw-btn,.dov,.drw{display:none!important}
+  html,body{overflow:visible;height:auto}
+  .app{height:auto}.card-area{overflow:visible;height:auto}
+  .card{display:flex!important;break-inside:avoid;margin-bottom:24px}
+}
+/* ─ LOCAL STORAGE INDICATOR ──────────── */
+.storage-indicator{position:fixed;bottom:10px;right:10px;font-size:11px;color:var(--mu);z-index:50;padding:6px 10px;background:var(--pt);border:1px solid var(--pd);border-radius:6px;opacity:0.7;pointer-events:none;transition:opacity .3s}
+.storage-indicator.active{opacity:1;color:var(--am)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="tlogo">hello again.</div>
+    <div class="ttitle">Cold Calling Flow Framework</div>
+  </div>
+  <div class="sc-badge" id="sc-badge">
+    <div class="sc-chip" id="sc-chip"></div>
+    <button class="sc-switch" onclick="goTo('start')">zmień</button>
+  </div>
+  <div class="prog-area" id="prog-area" style="display:none">
+    <div class="prog-row">
+      <div class="prog-lbl" id="prog-lbl">Schritt 1 / 6</div>
+      <div class="prog-name" id="prog-name"></div>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="pips" id="pips"></div>
+  </div>
+  <div class="card-area">
+    <!-- ══ START ════════════════════════════════════════ -->
+    <div class="card on" id="card-start">
+      <div class="start-wrap">
+        <div class="start-kick">SDR Training</div>
+        <div class="start-title">Cold Calling<br><span>Flow Framework</span></div>
+        <div class="start-sub">Wybierz scenariusz – narzędzie poprowadzi Cię krok po kroku przez rozmowę.</div>
+        <div class="sc-sel-lbl">Jaki typ rozmowy?</div>
+        <div class="sc-cards">
+          <button class="sc-card" onclick="startScenario('cold')">
+            <div class="sc-icon">❄️</div>
+            <div class="sc-body">
+              <div class="sc-tag">Scenariusz 1</div>
+              <div class="sc-title">Zimny kontakt</div>
+              <div class="sc-sub">Pierwszy kontakt – lead nie zna hello again</div>
+            </div>
+            <div style="color:var(--mu);font-size:16px">→</div>
+          </button>
+          <button class="sc-card gr-card" onclick="startScenario('reakt')">
+            <div class="sc-icon">🔄</div>
+            <div class="sc-body">
+              <div class="sc-tag">Scenariusz 2</div>
+              <div class="sc-title">Reaktywacja</div>
+              <div class="sc-sub">Zamknięta szansa / utracony lead – był już w kontakcie</div>
+            </div>
+            <div style="color:var(--mu);font-size:16px">→</div>
+          </button>
+          <button class="sc-card am-card" onclick="goTo('gk')">
+            <div class="sc-icon">🚧</div>
+            <div class="sc-body">
+              <div class="sc-tag">Scenariusz 3</div>
+              <div class="sc-title">Bramkarz</div>
+              <div class="sc-sub">Zły kontakt / sekretariat / centrala</div>
+            </div>
+            <div style="color:var(--mu);font-size:16px">→</div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ GATEKEEPER ══════════════════════════════════ -->
+    <div class="card" id="card-gk">
+      <div class="sbadge am">🚧 Bramkarz</div>
+      <div class="scroll">
+        <div class="zsay am">
+          <div class="zlbl am">Scenariusz A · Osoba decyzyjna niedostępna</div>
+          <div class="say">"[Twoje imię] z hello again – czy mogę rozmawiać z [IMIĘ OSOBY]?"</div>
+        </div>
+        <div class="zcoach">
+          <div class="ch-hdr">Coaching</div>
+          <div class="ci">
+            <div class="ci-lbl">JEŚLI</div>
+            <div class="ci-txt">"W jakiej sprawie?"</div>
+            <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div>
+            <div class="ci-txt r">"Chodzi o lojalność klientów – myślę, że warto omówić to bezpośrednio z [IMIĘ OSOBY]. Dziękuję za przełączenie."</div>
+            <div class="ci-lbl" style="margin-top:5px">WSKAZÓWKA</div>
+            <div class="ci-tip">Pewnie, nie błagalnie. Żadnego "Czy mógłby Pan/Pani może..."</div>
+          </div>
+          <div class="ci">
+            <div class="ci-lbl">JEŚLI</div>
+            <div class="ci-txt">Osoba decyzyjna nieobecna / na urlopie</div>
+            <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div>
+            <div class="ci-txt r">"Kiedy [IMIĘ OSOBY] będzie dostępna – jutro czy raczej w przyszłym tygodniu?"</div>
+            <div class="ci-lbl" style="margin-top:5px">WSKAZÓWKA</div>
+            <div class="ci-tip">Zanotować dokładną datę → ustawić zadanie w CRM.</div>
+          </div>
+        </div>
+        <div class="zsay am">
+          <div class="zlbl am">Scenariusz B · Odpowiedzialność niejasna</div>
+          <div class="say">"Może Pan/Pani mi pomoże: kto u Państwa odpowiada za lojalność klientów – karty lojalnościowe, stali klienci, coś w tym stylu?"</div>
+        </div>
+        <div class="zcoach">
+          <div class="ch-hdr">Coaching</div>
+          <div class="ci">
+            <div class="ci-lbl">JEŚLI</div>
+            <div class="ci-txt">Bramkarz nennt Namen</div>
+            <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div>
+            <div class="ci-txt r">"Świetnie – czy [IMIĘ] jest teraz dostępna?"</div>
+          </div>
+          <div class="ci">
+            <div class="ci-lbl">JEŚLI</div>
+            <div class="ci-txt">Bramkarz blockt komplett</div>
+            <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div>
+            <div class="ci-txt r">"Nie ma problemu – kiedy lepiej oddzwonić, dziś czy jutro?"</div>
+          </div>
+        </div>
+      </div>
+      <button class="cta" style="background:#00c695;color:#001F18;font-weight:900" onclick="goTo('s1-cold')">Przełączono → Zacznij otwarcie</button>
+    </div>
+
+    <!-- ══ S1 COLD · OPENER ═════════════════════════════ -->
+    <div class="card" id="card-s1-cold">
+      <div class="sbadge">Krok 01 · Otwarcie</div>
+      <div class="zsay">
+        <div class="zlbl">Mówisz</div>
+        <div class="say">"Dzień dobry [IMIĘ OSOBY], tu [TWOJE IMIĘ] z hello again – miło Pana/Panią usłyszeć! Proszę powiedzieć, z pewnością zetknął/a się Pan/Pani już z hello again, prawda?"</div>
+      </div>
+      <div class="zcoach">
+        <div class="ch-hdr">Coaching</div>
+        <div class="ci">
+          <div class="ci-lbl">JEŚLI</div><div class="ci-txt">Lead mówi "Tak"</div>
+          <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">"Tym lepiej."</div>
+        </div>
+        <div class="ci">
+          <div class="ci-lbl">JEŚLI</div><div class="ci-txt">Lead mówi "Nie"</div>
+          <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">"Tym lepiej, że zdołałem/am się z Panem/Panią skontaktować."</div>
+          <div class="ci-lbl" style="margin-top:5px">WSKAZÓWKA</div><div class="ci-tip">Odpowiedź nie ma znaczenia – zawsze użyj jako mostu. Mów powoli.</div>
+        </div>
+      </div>
+      <div class="sp"></div>
+      <button class="cta" onclick="goTo('s2-cold')">Dalej → Przerwanie schematu</button>
+    </div>
+
+    <!-- ══ S2 COLD · PATTERN INTERRUPT ═════════════════ -->
+    <div class="card" id="card-s2-cold">
+      <div class="sbadge">Krok 02 · Przerwanie schematu</div>
+      <div class="zsay">
+        <div class="zlbl">Mówisz</div>
+        <div class="say">"[IMIĘ OSOBY], powiem szczerze: dzisiaj dzwonię do kilku firm z branży [BRANŻA] w regionie i za każdym razem zauważam to samo – bardzo niewiele z nich ma system do nagradzania stałych klientów za powracanie. Coś w rodzaju cyfrowej karty lojalnościowej, ale inteligentniejszej. Jak Państwo to teraz obsługują?"</div>
+      </div>
+      <div class="zcoach">
+        <div class="ch-hdr">Coaching</div>
+        <div class="ci">
+          <div class="ci-lbl">WSKAZÓWKA</div>
+          <div class="ci-tip">3 sekundy ciszy po pytaniu. Kto mówi pierwszy, traci.</div>
+        </div>
+      </div>
+      <div class="llbl">
+        <div class="llbl-txt">👂 Lead odpowiada</div>
+        <div class="llbl-line"></div>
+      </div>
+      <div class="choices">
+        <button class="ch pu" onclick="goTo('s3-a')">
+          <div class="ch-strip"></div>
+          <div class="ch-in"><div class="ch-body">
+            <span class="ch-tag">Ścieżka A</span>
+            <div class="ch-title">Karta lojalnościowa / pieczątkowa</div>
+            <div class="ch-sub">"Mamy kartę lojalnościową"</div>
+          </div><div class="ch-arr">→</div></div>
+        </button>
+        <button class="ch gr" onclick="goTo('s3-b')">
+          <div class="ch-strip"></div>
+          <div class="ch-in"><div class="ch-body">
+            <span class="ch-tag">Ścieżka B</span>
+            <div class="ch-title">Nic nie ma</div>
+            <div class="ch-sub">"Nic w tym kierunku nie robimy"</div>
+          </div><div class="ch-arr">→</div></div>
+        </button>
+        <button class="ch am" onclick="goTo('s3-c')">
+          <div class="ch-strip"></div>
+          <div class="ch-in"><div class="ch-body">
+            <span class="ch-tag">Ścieżka C</span>
+            <div class="ch-title">Już ma coś cyfrowego</div>
+            <div class="ch-sub">"Mamy już aplikację / system"</div>
+          </div><div class="ch-arr">→</div></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ══ S1 REAKT · OPENER ════════════════════════════ -->
+    <div class="card" id="card-s1-reakt">
+      <div class="sbadge gr">Krok 01 · Otwarcie</div>
+      <div class="zsay gr">
+        <div class="zlbl gr">Mówisz</div>
+        <div class="say">"Dzień dobry [IMIĘ OSOBY], tu [TWOJE IMIĘ] z hello again – byliśmy w kontakcie [CZAS] temu w sprawie lojalności klientów. Pamięta Pan/Pani, czy może krótko przypomnę?"</div>
+      </div>
+      <div class="zcoach">
+        <div class="ch-hdr">Coaching</div>
+        <div class="ci">
+          <div class="ci-lbl">JEŚLI</div><div class="ci-txt">Lead pamięta</div>
+          <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">Przejdź bezpośrednio do kroku 2.</div>
+        </div>
+        <div class="ci">
+          <div class="ci-lbl">JEŚLI</div><div class="ci-txt">Lead pamięta nicht</div>
+          <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">"Nie ma problemu – krótko: rozmawialiśmy [CZAS] temu o cyfrowym rozwiązaniu lojalnościowym, które nie doszło do skutku z powodu [POWÓD]."</div>
+        </div>
+      </div>
+      <div class="sp"></div>
+      <button class="cta gr" onclick="goTo('s2-reakt')">Weiter → Reaktywacjas-Einstieg</button>
+    </div>
+
+    <!-- ══ S2 REAKT · EINSTIEG ══════════════════════════ -->
+    <div class="card" id="card-s2-reakt">
+      <div class="sbadge gr">Schritt 02 · Reaktywacjas-Einstieg</div>
+      <div class="zsay gr">
+        <div class="zlbl gr">Mówisz</div>
+        <div class="say">"[IMIĘ OSOBY], wtedy temat był już całkiem interesujący – z powodu [CZAS / BUDŻET / INNE] nie doszło do realizacji. Od tamtej pory wiele się u nas zmieniło. Jak teraz podchodzą Państwo do lojalności klientów – wszystko po staremu, czy coś się zmieniło?"</div>
+      </div>
+      <div class="zcoach">
+        <div class="ch-hdr">Coaching</div>
+        <div class="ci">
+          <div class="ci-lbl">WSKAZÓWKA</div>
+          <div class="ci-tip">Uzupełnij przed rozmową: [CZAS] = np. "4 miesiące temu" · [POWÓD] = np. "zamrożenie budżetu"</div>
+        </div>
+      </div>
+      <div class="llbl">
+        <div class="llbl-txt">👂 Lead odpowiada</div>
+        <div class="llbl-line"></div>
+      </div>
+      <div class="choices">
+        <button class="ch pu" onclick="goTo('s3-a')">
+          <div class="ch-strip"></div>
+          <div class="ch-in"><div class="ch-body">
+            <span class="ch-tag">Ścieżka A</span>
+            <div class="ch-title">Karta lojalnościowa / pieczątkowa</div>
+            <div class="ch-sub">"Mamy kartę lojalnościową"</div>
+          </div><div class="ch-arr">→</div></div>
+        </button>
+        <button class="ch gr" onclick="goTo('s3-b')">
+          <div class="ch-strip"></div>
+          <div class="ch-in"><div class="ch-body">
+            <span class="ch-tag">Ścieżka B</span>
+            <div class="ch-title">Wszystko po staremu / nic</div>
+            <div class="ch-sub">"Nic się nie zmieniło"</div>
+          </div><div class="ch-arr">→</div></div>
+        </button>
+        <button class="ch am" onclick="goTo('s3-c')">
+          <div class="ch-strip"></div>
+          <div class="ch-in"><div class="ch-body">
+            <span class="ch-tag">Ścieżka C</span>
+            <div class="ch-title">Coś się zmieniło</div>
+            <div class="ch-sub">"Tak, teraz też mamy..."</div>
+          </div><div class="ch-arr">→</div></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ══ S3-A ══════════════════════════════════════════ -->
+    <div class="card" id="card-s3-a">
+      <div class="sbadge">03 · Ścieżka A – Karta lojalnościowa</div>
+      <div class="zsay">
+        <div class="zlbl">Mówisz</div>
+        <div class="say">"Dobrze, to już właściwy kierunek – zasada działa, bo nagradzamy powroty. Jedno krótkie pytanie: czy wie Pan/Pani, ilu stałych klientów aktywnie korzysta z tej karty – i kto jest Pana/Pani najlepszym klientem?"</div>
+      </div>
+      <div class="zcoach">
+        <div class="ch-hdr">Coaching</div>
+        <div class="ci">
+          <div class="ci-lbl">JEŚLI</div><div class="ci-txt">Lead mówi "Szczerze mówiąc, nie."</div>
+          <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">"To jest właśnie punkt, od którego zaczynamy."</div>
+        </div>
+        <div class="ci">
+          <div class="ci-lbl">JEŚLI</div><div class="ci-txt">Lead mówi "Tak, właściwie wiem."</div>
+          <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">"Świetnie – czy to przez aplikację, czy bardziej ręcznie?"</div>
+          <div class="ci-lbl" style="margin-top:5px">WSKAZÓWKA</div><div class="ci-tip">Weiter qualifizieren → führt oft zu Ścieżka C.</div>
+        </div>
+      </div>
+      <div class="sp"></div>
+      <button class="cta" onclick="goTo('s4')">Dalej → Propozycja wartości</button>
+    </div>
+
+    <!-- ══ S3-B ══════════════════════════════════════════ -->
+    <div class="card" id="card-s3-b">
+      <div class="sbadge gr">03 · Ścieżka B – Nic nie ma</div>
+      <div class="zsay gr">
+        <div class="zlbl gr">Mówisz</div>
+        <div class="say">"Rozumiem. I tak się zapytam: gdyby Pan/Pani wiedział/a, którzy klienci nie pojawili się przez ostatnie trzy miesiące – czy byłaby to informacja, którą mógłby/mogłaby Pan/Pani wykorzystać?"</div>
+      </div>
+      <div class="zcoach">
+        <div class="ch-hdr">Coaching</div>
+        <div class="ci">
+          <div class="ci-lbl">WSKAZÓWKA</div>
+          <div class="ci-tip">Prawie zawsze: "Oczywiście." → od razu: "Właśnie po to jesteśmy."</div>
+        </div>
+      </div>
+      <div class="sp"></div>
+      <button class="cta gr" onclick="goTo('s4')">Dalej → Propozycja wartości</button>
+    </div>
+
+    <!-- ══ S3-C ══════════════════════════════════════════ -->
+    <div class="card" id="card-s3-c">
+      <div class="sbadge am">03 · Ścieżka C – Już cyfrowe</div>
+      <div class="zsay am">
+        <div class="zlbl am">Mówisz</div>
+        <div class="say">"Interesujące, z jakiego systemu Państwo korzystają?" [słuchaj] "I czy są Państwo z niego zadowoleni – czyli kto przychodzi, kto nie, kto jest najlepszym klientem?"</div>
+      </div>
+      <div class="llbl">
+        <div class="llbl-txt">👂 Lead odpowiada</div>
+        <div class="llbl-line"></div>
+      </div>
+      <div class="choices ns">
+        <button class="ch pu" onclick="goTo('s4')">
+          <div class="ch-strip"></div>
+          <div class="ch-in"><div class="ch-body">
+            <span class="ch-tag">Niezadowolony / "jakoś tam działa"</span>
+            <div class="ch-title">Dalej do propozycji wartości</div>
+            <div class="ch-sub">Drzwi otwarte – kontynuuj normalnie</div>
+          </div><div class="ch-arr">→</div></div>
+        </button>
+        <button class="ch am" onclick="goTo('s5')">
+          <div class="ch-strip"></div>
+          <div class="ch-in"><div class="ch-body">
+            <span class="ch-tag">Naprawdę zadowolony</span>
+            <div class="ch-title">Przejdź do zamknięcia</div>
+            <div class="ch-sub">"Zobaczmy czy to może uzupełnić to, co macie – 20 minut wystarczy?"</div>
+          </div><div class="ch-arr">→</div></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ══ S4 · VALUE PROP ══════════════════════════════ -->
+    <div class="card" id="card-s4">
+      <div class="sbadge">Krok 04 · Propozycja wartości</div>
+      <div class="scroll">
+        <div class="zsay">
+          <div class="zlbl">Mówisz</div>
+          <div class="say">"Krótko mówiąc: hello again to w zasadzie cyfrowa karta lojalnościowa – ale inteligentniejsza. Klienci pobierają Twoją własną aplikację, zbierają punkty lub pieczątki, a Ty widzisz od razu kto jest stałym klientem, kto nie pojawiał się od jakiegoś czasu i możesz przyciągnąć ich z powrotem powiadomieniem push prosto na telefon. Bez rabatów, bez papieru, wszystko automatycznie."</div>
+        </div>
+        <div class="zcoach">
+          <div class="ch-hdr">Coaching</div>
+          <div class="ci">
+            <div class="ci-lbl">JEŚLI</div><div class="ci-txt">Lead pyta: "Ile to kosztuje?"</div>
+            <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">"To doprecyzujemy podczas spotkania, konkretnie dla Pana/Pani firmy."</div>
+          </div>
+          <div class="ci">
+            <div class="ci-lbl">JEŚLI</div><div class="ci-txt">Lead pyta: "Jaka aplikacja?"</div>
+            <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">"Twoja własna – Twoje logo, Twoje kolory. Żadnego brandingu hello again."</div>
+          </div>
+        </div>
+        <button class="cta" onclick="goTo('s5')">Dalej → Zamknięcie</button>
+      </div>
+    </div>
+
+    <!-- ══ S5 · CLOSING ════════════════════════════════ -->
+    <div class="card" id="card-s5">
+      <div class="sbadge">Krok 05 · Zamknięcie</div>
+      <div class="zsay">
+        <div class="zlbl">Mówisz</div>
+        <div class="say">"[IMIĘ OSOBY], powiem szczerze – widzę u Państwa potencjał, który można jeszcze mocniej wykorzystać. Chciałbym/chciałabym zaprosić Pana/Panią na niewiążące 20-minutowe spotkanie w przyszłym tygodniu, podczas którego mój kolega pokaże konkretnie, jak to mogłoby wyglądać u Państwa. Jeśli będzie ciekawie, idziemy dalej – jeśli nie, oboje się czegoś nauczyliśmy. Co pasuje lepiej, wtorek czy czwartek?"</div>
+      </div>
+      <div class="zcoach">
+        <div class="ch-hdr">Coaching</div>
+        <div class="ci">
+          <div class="ci-lbl">JEŚLI</div><div class="ci-txt">Lead waha się</div>
+          <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">"A może raczej poniedziałek przyszłego tygodnia?"</div>
+          <div class="ci-lbl" style="margin-top:5px">WSKAZÓWKA</div><div class="ci-tip">Trzymaj wybór – nigdy "Kiedy ma Pan/Pani czas?"</div>
+        </div>
+      </div>
+      <div class="llbl">
+        <div class="llbl-txt">👂 Lead odpowiada</div>
+        <div class="llbl-line"></div>
+      </div>
+      <div class="choices ns">
+        <button class="ch pu" onclick="goTo('s6')">
+          <div class="ch-strip"></div>
+          <div class="ch-in"><div class="ch-body">
+            <span class="ch-tag">✓ Spotkanie potwierdzone</span>
+            <div class="ch-title">Zadaj pytanie przygotowawcze</div>
+            <div class="ch-sub">Obowiązkowe po każdym umówionym spotkaniu</div>
+          </div><div class="ch-arr">→</div></div>
+        </button>
+        <button class="ch am" onclick="goTo('s5-noterm')">
+          <div class="ch-strip"></div>
+          <div class="ch-in"><div class="ch-body">
+            <span class="ch-tag">✗ Brak spotkania</span>
+            <div class="ch-title">Określ następny kontakt</div>
+            <div class="ch-sub">Zabezpiecz konkretny następny krok</div>
+          </div><div class="ch-arr">→</div></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ══ S5-NOTERM ════════════════════════════════════ -->
+    <div class="card" id="card-s5-noterm">
+      <div class="sbadge am">Brak spotkania – następny kontakt</div>
+      <div class="slbl am">Nigdy nie rozłączaj się bez konkretnego następnego kroku</div>
+      <div class="llbl"><div class="llbl-txt">Wybierz opcję</div><div class="llbl-line"></div></div>
+      <div class="ns-wrap">
+        <button class="ns-card" onclick="setNextStep('Rückruf-Termin gebucht')">
+          <span class="ns-tag">Opcja 1 · Zalecana</span>
+          <div class="ns-title">Zarezerwuj termin oddzwonienia</div>
+          <div class="ns-script">"Co lepiej pasuje – dziś po 15:00, czy jutro przed południem?"</div>
+          <div class="ns-crm"><b>CRM:</b> Rozmowa uzupełniająca z dokładną datą + godziną.</div>
+        </button>
+        <button class="ns-card" onclick="setNextStep('Follow-up Mail + Rückruf-Datum fix')">
+          <span class="ns-tag">Opcja 2</span>
+          <div class="ns-title">E-mail uzupełniający + stała data</div>
+          <div class="ns-script">"Wyślę Panu/Pani najważniejsze informacje – i zadzwonię jeszcze raz [DATA]. Pasuje?"</div>
+          <div class="ns-crm"><b>CRM:</b> E-mail dziś + zadanie oddzwonienia na konkretną datę.</div>
+        </button>
+        <button class="ns-card" onclick="setNextStep('LinkedIn + przypomnienie CRM za 3 tygodnie')">
+          <span class="ns-tag">Opcja 3 · Ostatnia deska ratunku</span>
+          <div class="ns-title">LinkedIn + CRM-Reminder</div>
+          <div class="ns-script">"Czy mogę szybko nawiązać kontakt na LinkedIn? Wtedy pozostaniemy na radarze."</div>
+          <div class="ns-crm"><b>CRM:</b> Przypomnienie za 3 tygodnie. Tylko gdy opcje 1 + 2 są niemożliwe.</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ══ S5-NEXTCONFIRM ═══════════════════════════════ -->
+    <div class="card" id="card-s5-nextconfirm">
+      <div class="sbadge am">Następny kontakt zabezpieczony ✓</div>
+      <div class="zsay am">
+        <div class="zlbl am">Następny krok</div>
+        <div class="say" id="ns-val" style="font-style:normal;font-weight:700;font-size:16px;color:var(--am)">—</div>
+      </div>
+      <div class="ibox">Żadnego cold cooldown. <b style="color:var(--pm)">CRM od razu</b> aktualizuj – nie na końcu dnia.</div>
+      <div class="sp"></div>
+      <button class="cta gh" onclick="goTo('start')">↺ Nowa rozmowa</button>
+    </div>
+
+    <!-- ══ S6 · SHOWRATE PREP ══════════════════════════ -->
+    <div class="card" id="card-s6">
+      <div class="sbadge gr">Krok 06 · Przygotowanie do spotkania</div>
+      <div class="zsay gr">
+        <div class="zlbl gr">Mówisz – Kalender-Commit</div>
+        <div class="say">"Świetnie – zaraz wyślę zaproszenie Google Meet. Proszę kliknąć Dołącz, żebym wiedział/a, że zaproszenie dotarło."</div>
+      </div>
+      <div class="zsay" style="border-left-color:var(--gr)">
+        <div class="zlbl gr">Mówisz – Prep-Frage</div>
+        <div class="say">"Jeszcze jedno krótkie pytanie dla mojego kolegi do przygotowania: wiele firm z branży [BRANŻA] zmaga się z jednym z trzech problemów – budowanie bazy stałych klientów, personalizowana komunikacja lub brak danych o klientach. Co najbardziej dotyczy Państwa?"</div>
+      </div>
+      <div class="llbl">
+        <div class="llbl-txt">👂 Odpowiedź → Ustaw tag przygotowawczy</div>
+        <div class="llbl-line"></div>
+      </div>
+      <div class="choices">
+        <button class="ch pu" onclick="setPrepTag('1 · Lojalność klientów / Stammkunden')">
+          <div class="ch-strip"></div>
+          <div class="ch-in"><div class="ch-body">
+            <span class="ch-tag">Kategoria 1</span>
+            <div class="ch-title">Lojalność klientów</div>
+            <div class="ch-sub">Brak długoterminowego przekształcania klientów w stałych bywalców</div>
+          </div><div class="ch-arr">→</div></div>
+        </button>
+        <button class="ch gr" onclick="setPrepTag('2 · Personalisierte Komunikacja')">
+          <div class="ch-strip"></div>
+          <div class="ch-in"><div class="ch-body">
+            <span class="ch-tag">Kategoria 2</span>
+            <div class="ch-title">Komunikacja</div>
+            <div class="ch-sub">Keine personalisierte Komunikacja möglich</div>
+          </div><div class="ch-arr">→</div></div>
+        </button>
+        <button class="ch am" onclick="setPrepTag('3 · Fehlende Dane klientów')">
+          <div class="ch-strip"></div>
+          <div class="ch-in"><div class="ch-body">
+            <span class="ch-tag">Kategoria 3</span>
+            <div class="ch-title">Dane klientów</div>
+            <div class="ch-sub">Za mało danych dla lepszych ofert</div>
+          </div><div class="ch-arr">→</div></div>
+        </button>
+        <button class="ch ne" onclick="setPrepTag('Inne – individuell notieren')">
+          <div class="ch-strip"></div>
+          <div class="ch-in"><div class="ch-body">
+            <span class="ch-tag">Inne</span>
+            <div class="ch-title">Inny temat</div>
+            <div class="ch-sub">Zanotować indywidualnie w CRM</div>
+          </div><div class="ch-arr">→</div></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ══ SUMMARY ══════════════════════════════════════ -->
+    <div class="card" id="card-summary">
+      <div class="slbl pu">✓ Rozmowa zakończona</div>
+      <div class="ptag-box">
+        <div class="ptag-lbl">Tag przygotowawczy · Przekazanie do AE</div>
+        <div class="ptag-val" id="ptag-val">—</div>
+      </div>
+      <div class="slbl" style="margin-top:2px">Twoja ścieżka</div>
+      <div class="sum-list" id="sum-list"></div>
+      <div style="background:var(--pt);border:1px solid var(--pd);border-radius:10px;padding:14px 16px;flex-shrink:0;text-align:center">
+        <div style="font-family:'Barlow',sans-serif;font-weight:900;font-size:22px;letter-spacing:-.5px;color:var(--pu);margin-bottom:4px">Tak trzymaj.</div>
+        <div style="font-family:'Inter',sans-serif;font-size:12px;color:var(--bo)">Aktualizuj CRM · Następna rozmowa · Osiągnij cel.</div>
+      </div>
+      <button class="cta gh" onclick="goTo('start')" style="flex-shrink:0">↺ Nowa rozmowa</button>
+    </div>
+
+    <!-- ══ EINWAND A ════════════════════════════════════ -->
+    <div class="card" id="card-obj-A">
+      <div class="obj-badge">⚡ Sprzeciw A</div>
+      <div class="slbl am">"Nie mam czasu"</div>
+      <div class="zsay am"><div class="zlbl am">Mówisz</div>
+        <div class="say">"Rozumiem – dzwonię też w nieodpowiednim momencie. Szczerze mówiąc, chodzi tylko o 30 sekund, żeby sam/a Pan/Pani mógł/a zdecydować, czy to w ogóle jest dla Państwa temat. Jeśli nie, kończymy za minutę. Pasuje?"</div>
+      </div>
+      <div class="zcoach"><div class="ch-hdr">Coaching</div>
+        <div class="ci">
+          <div class="ci-lbl">JEŚLI</div><div class="ci-txt">Dalej mówi nie</div>
+          <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">"Kiedy będzie lepiej – dziś po 15:00 czy jutro przed południem?"</div>
+        </div>
+      </div>
+      <div class="sp"></div>
+      <button class="cta gh" onclick="goBack()">← Powrót do rozmowy</button>
+    </div>
+
+    <!-- ══ EINWAND B ════════════════════════════════════ -->
+    <div class="card" id="card-obj-B">
+      <div class="obj-badge">⚡ Sprzeciw B</div>
+      <div class="slbl am">"Nie jestem zainteresowany/a"</div>
+      <div class="zsay am"><div class="zlbl am">Mówisz</div>
+        <div class="say">"Verstehe – ich frag aber kurz nach, weil's mir wichtig ist: Liegt's daran, dass Sie das Thema Lojalność klientów schon gelöst haben, oder eher daran, dass Sie's gerade nicht auf dem Schirm haben?"</div>
+      </div>
+      <div class="zcoach"><div class="ch-hdr">Coaching</div>
+        <div class="ci">
+          <div class="ci-lbl">JEŚLI</div><div class="ci-txt">Już rozwiązane</div>
+          <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">Weiter zu Ścieżka C – qualifizieren was im Einsatz ist.</div>
+        </div>
+        <div class="ci">
+          <div class="ci-lbl">JEŚLI</div><div class="ci-txt">Nie jest priorytetem</div>
+          <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">"Właśnie dlatego chciałem/chciałam zadzwonić."</div>
+        </div>
+      </div>
+      <div class="sp"></div>
+      <button class="cta gh" onclick="goBack()">← Powrót do rozmowy</button>
+    </div>
+
+    <!-- ══ EINWAND C ════════════════════════════════════ -->
+    <div class="card" id="card-obj-C">
+      <div class="obj-badge">⚡ Sprzeciw C</div>
+      <div class="slbl am">"Już to mamy"</div>
+      <div class="zsay am"><div class="zlbl am">Mówisz</div>
+        <div class="say">"Interesujące – czy mogę zapytać, z czego Państwo korzystają?" [słuchaj] "I co to konkretnie daje? Czy czuje Pan/Pani, że naprawdę aktywuje to stałych klientów – czy raczej jakoś tam działa?"</div>
+      </div>
+      <div class="zcoach"><div class="ch-hdr">Coaching</div>
+        <div class="ci">
+          <div class="ci-lbl">JEŚLI</div><div class="ci-txt">"Jakoś tam działa" / niezadowolony</div>
+          <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">Dalej do propozycji wartościosition.</div>
+        </div>
+        <div class="ci">
+          <div class="ci-lbl">JEŚLI</div><div class="ci-txt">Naprawdę zadowolony</div>
+          <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">"Zobaczmy czy to może uzupełnić to co macie – 20 minut wystarczy?"</div>
+        </div>
+      </div>
+      <div class="sp"></div>
+      <button class="cta gh" onclick="goBack()">← Powrót do rozmowy</button>
+    </div>
+
+    <!-- ══ EINWAND D ════════════════════════════════════ -->
+    <div class="card" id="card-obj-D">
+      <div class="obj-badge">⚡ Sprzeciw D</div>
+      <div class="slbl am">"Nie potrzebuję tego"</div>
+      <div class="zsay am"><div class="zlbl am">Mówisz</div>
+        <div class="say">"Jasna odpowiedź, dziękuję. Jeszcze jedna rzecz, potem zostawię Pana/Panią w spokoju: większość firm, z którymi dziś pracujemy, mówiła dokładnie to samo na początku. Co się zmieniło, to moment gdy zobaczyły, ilu klientów w ogóle nie znają, mimo że regularnie przychodzą. Czy warto by było poświęcić na to 20 minut?"</div>
+      </div>
+      <div class="zcoach"><div class="ch-hdr">Coaching</div>
+        <div class="ci">
+          <div class="ci-lbl">JEŚLI</div><div class="ci-txt">Dalej mówi nie</div>
+          <div class="ci-lbl sag" style="margin-top:5px">→ POWIEDZ</div><div class="ci-txt r">Weiter zu "Kein Termin" → Określ następny kontakt.</div>
+        </div>
+      </div>
+      <div class="sp"></div>
+      <button class="cta gh" onclick="goBack()">← Powrót do rozmowy</button>
+    </div>
+  </div>
+
+  <div class="btmbar" id="btmbar" style="display:none">
+    <button class="btn-back" onclick="goBack()">← Wstecz</button>
+    <button class="einw-btn" id="einw-btn" onclick="openDrw()">⚡ Sprzeciw</button>
+  </div>
+</div>
+
+<div class="dov" id="dov" onclick="closeDrw()"></div>
+
+<div class="drw" id="drw">
+  <div class="drw-handle"></div>
+  <div class="drw-title">⚡ Jaki sprzeciw nadchodzi?</div>
+  <div class="drw-grid">
+    <button class="dc" onclick="goObj('A')"><span class="dc-tag">Sprzeciw A</span><div class="dc-title">"Nie mam czasu"</div><div class="dc-sub">Zaproponuj 30-sekundową umowę</div></button>
+    <button class="dc" onclick="goObj('B')"><span class="dc-tag">Sprzeciw B</span><div class="dc-title">"Nie jestem zainteresowany/a"</div><div class="dc-sub">Rozwiązane vs. nie jest priorytetem</div></button>
+    <button class="dc" onclick="goObj('C')"><span class="dc-tag">Sprzeciw C</span><div class="dc-title">"Już to mamy"</div><div class="dc-sub">Sprawdź czy działa</div></button>
+    <button class="dc" onclick="goObj('D')"><span class="dc-tag">Sprzeciw D</span><div class="dc-title">"Nie potrzebuję tego"</div><div class="dc-sub">Akceptacja + historia + pytanie zwrotne</div></button>
+  </div>
+</div>
+
+<div class="storage-indicator" id="storage-indicator">💾 Dane zapisane</div>
+
+<script>
+// ── STATE ───────────────────────────────────────────────
+const S = { cur:'start', prev:[], scenario:'', prepTag:'', nextStep:'' };
+
+// Step metadata
+const STEPS = {
+  'start':          { n:0, lbl:'' },
+  'gk':             { n:0, lbl:'' },
+  's1-cold':        { n:1, lbl:'Opener' },
+  's1-reakt':       { n:1, lbl:'Opener' },
+  's2-cold':        { n:2, lbl:'Pattern Interrupt' },
+  's2-reakt':       { n:2, lbl:'Reaktywacjas-Einstieg' },
+  's3-a':           { n:3, lbl:'Ścieżka A · Stempelkarte' },
+  's3-b':           { n:3, lbl:'Ścieżka B · Gar nichts' },
+  's3-c':           { n:3, lbl:'Ścieżka C · Schon Digital' },
+  's4':             { n:4, lbl:'Value Proposition' },
+  's5':             { n:5, lbl:'Closing' },
+  's5-noterm':      { n:5, lbl:'Kein Termin' },
+  's5-nextconfirm': { n:5, lbl:'Next Touchpoint' },
+  's6':             { n:6, lbl:'Showrate Prep' },
+  'summary':        { n:6, lbl:'Abgeschlossen' },
+};
+
+const NO_EINW = new Set(['start','gk','s5-noterm','s5-nextconfirm','summary']);
+
+// ── LOCAL STORAGE ────────────────────────────────────────
+function saveState() {
+  try {
+    localStorage.setItem('helloAgainCallFlow', JSON.stringify(S));
+    showStorageIndicator();
+  } catch (e) {
+    console.warn('LocalStorage unavailable:', e);
+  }
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('helloAgainCallFlow');
+    if (saved) Object.assign(S, JSON.parse(saved));
+  } catch (e) {
+    console.warn('Could not load state:', e);
+  }
+}
+
+function showStorageIndicator() {
+  const ind = document.getElementById('storage-indicator');
+  ind.classList.add('active');
+  setTimeout(() => ind.classList.remove('active'), 1500);
+}
+
+// ── NAVIGATION ──────────────────────────────────────────
+function goTo(id) {
+  closeDrw();
+  const curEl = document.getElementById('card-' + S.cur);
+  if (curEl) curEl.classList.remove('on');
+  if (S.cur !== 'start') S.prev.push(S.cur);
+  S.cur = id;
+  const nextEl = document.getElementById('card-' + id);
+  if (nextEl) nextEl.classList.add('on');
+  if (id === 'start') {
+    S.prev = []; S.scenario = ''; S.prepTag = ''; S.nextStep = '';
+    document.getElementById('sc-badge').classList.remove('on');
+  }
+  if (id === 'summary') buildSummary();
+  updateChrome(id);
+  saveState();
+}
+
+function goBack() {
+  if (!S.prev.length) { goTo('start'); return; }
+  const prev = S.prev.pop();
+  document.getElementById('card-' + S.cur).classList.remove('on');
+  S.cur = prev;
+  document.getElementById('card-' + prev).classList.add('on');
+  updateChrome(prev);
+  saveState();
+}
+
+function goObj(letter) {
+  closeDrw();
+  const cur = document.getElementById('card-' + S.cur);
+  if (cur) cur.classList.remove('on');
+  S.prev.push(S.cur);
+  S.cur = 'obj-' + letter;
+  document.getElementById('card-obj-' + letter).classList.add('on');
+  updateChrome('obj-' + letter);
+  saveState();
+}
+
+// ── SCENARIO START ──────────────────────────────────────
+function startScenario(type) {
+  S.scenario = type;
+  const chip = document.getElementById('sc-chip');
+  chip.className = 'sc-chip ' + type;
+  chip.textContent = type === 'cold' ? '❄️ Zimny kontakt' : '🔄 Reaktywacja';
+  document.getElementById('sc-badge').classList.add('on');
+  goTo('s1-' + type);
+}
+
+// ── PREP TAG & NEXT STEP ────────────────────────────────
+function setPrepTag(tag) {
+  S.prepTag = tag;
+  goTo('summary');
+}
+
+function setNextStep(lbl) {
+  S.nextStep = lbl;
+  document.getElementById('ns-val').textContent = lbl;
+  goTo('s5-nextconfirm');
+}
+
+// ── CHROME (progress + bottombar) ──────────────────────
+function updateChrome(id) {
+  const isStart   = id === 'start';
+  const isSummary = id === 'summary';
+  const isObj     = id.startsWith('obj-');
+  const info      = STEPS[id];
+
+  document.getElementById('prog-area').style.display =
+    (isStart || isSummary || id === 'gk') ? 'none' : 'block';
+
+  document.getElementById('btmbar').style.display = isStart ? 'none' : 'flex';
+
+  document.getElementById('einw-btn').style.display =
+    (NO_EINW.has(id) || isObj) ? 'none' : 'block';
+
+  if (info && info.n > 0 && !isSummary) {
+    const pct = Math.round(info.n / 6 * 100);
+    document.getElementById('prog-fill').style.width = pct + '%';
+    document.getElementById('prog-lbl').textContent = `Schritt ${info.n} / 6`;
+    document.getElementById('prog-name').textContent = info.lbl;
+    const pipsEl = document.getElementById('pips');
+    pipsEl.innerHTML = '';
+    for (let i = 1; i <= 6; i++) {
+      const pip = document.createElement('div');
+      pip.className = 'pip' + (i < info.n ? ' done' : i === info.n ? ' active' : '');
+      pipsEl.appendChild(pip);
+    }
+  }
+}
+
+// ── SUMMARY ─────────────────────────────────────────────
+function buildSummary() {
+  document.getElementById('ptag-val').textContent = S.prepTag || '—';
+  const container = document.getElementById('sum-list');
+  container.innerHTML = '';
+  const order = ['s1-cold','s1-reakt','s2-cold','s2-reakt','s3-a','s3-b','s3-c','s4','s5','s5-noterm','s5-nextconfirm','s6'];
+  const seen = new Set();
+  const allScreens = [...S.prev, S.cur].filter(id => STEPS[id] && STEPS[id].n > 0);
+  const sorted = allScreens
+    .filter(id => { if (seen.has(id)) return false; seen.add(id); return true; })
+    .sort((a, b) => order.indexOf(a) - order.indexOf(b));
+
+  if (S.scenario) {
+    const sc = document.createElement('div');
+    sc.className = 'sum-row';
+    sc.style.borderColor = S.scenario === 'cold' ? 'var(--pd)' : '#1A4A30';
+    const col = S.scenario === 'cold' ? 'var(--pu)' : 'var(--gr)';
+    sc.innerHTML = `<div class="sum-n" style="color:${col}">◆</div><div class="sum-lbl">${S.scenario === 'cold' ? 'Zimny kontakt' : 'Reaktywacja'}</div>`;
+    container.appendChild(sc);
+  }
+
+  sorted.forEach(id => {
+    const info = STEPS[id];
+    if (!info) return;
+    const el = document.createElement('div');
+    el.className = 'sum-row';
+    el.innerHTML = `<div class="sum-n">0${info.n}</div><div class="sum-lbl">${info.lbl}</div>`;
+    container.appendChild(el);
+  });
+}
+
+// ── DRAWER ──────────────────────────────────────────────
+function openDrw() {
+  document.getElementById('dov').classList.add('on');
+  document.getElementById('drw').classList.add('on');
+}
+
+function closeDrw() {
+  document.getElementById('dov').classList.remove('on');
+  document.getElementById('drw').classList.remove('on');
+}
+
+// ── INIT ────────────────────────────────────────────────
+loadState();
+updateChrome('start');
+</script>
+</body>
+</html>
